@@ -1,0 +1,139 @@
+{
+    "$schema": "https://calm.finos.org/release/1.3/meta/calm.json",
+    "unique-id": "order-system",
+    "name": "Order System",
+    "description": "Small example: a customer places orders through a web client; an order service stores them and publishes events.",
+    "metadata": {
+        "version": "0.1.0",
+        "owner": "Order Platform Team",
+        "data-classification": "internal"
+    },
+    "nodes": [
+        {
+            "unique-id": "customer",
+            "node-type": "actor",
+            "name": "Customer",
+            "description": "Person who places and tracks orders"
+        },
+        {
+            "unique-id": "order-web",
+            "node-type": "webclient",
+            "name": "Order Web Client",
+            "description": "Browser UI for placing and tracking orders"
+        },
+        {
+            "unique-id": "order-service",
+            "node-type": "service",
+            "name": "Order Service",
+            "description": "Validates orders, stores them and publishes order events",
+            "interfaces": [
+                {
+                    "unique-id": "order-service-api",
+                    "protocol": "HTTPS",
+                    "port": 8443,
+                    "path": "/api/orders",
+                    "methods": ["GET", "POST"]
+                }
+            ]
+        },
+        {
+            "unique-id": "order-db",
+            "node-type": "database",
+            "name": "Order Database",
+            "description": "Stores orders and their status"
+        },
+        {
+            "unique-id": "order-system-boundary",
+            "node-type": "system",
+            "name": "Order System",
+            "description": "System boundary for everything the order team owns"
+        }
+    ],
+    "relationships": [
+        {
+            "unique-id": "customer-uses-order-web",
+            "description": "Places and tracks orders using",
+            "relationship-type": {
+                "interacts": {
+                    "actor": "customer",
+                    "nodes": ["order-web"]
+                }
+            }
+        },
+        {
+            "unique-id": "order-web-calls-order-service",
+            "description": "Submits orders and reads order status from",
+            "protocol": "HTTPS",
+            "relationship-type": {
+                "connects": {
+                    "source": { "node": "order-web" },
+                    "destination": { "node": "order-service", "interfaces": ["order-service-api"] }
+                }
+            }
+        },
+        {
+            "unique-id": "order-service-uses-order-db",
+            "description": "Writes orders to and reads order status from",
+            "protocol": "JDBC",
+            "relationship-type": {
+                "connects": {
+                    "source": { "node": "order-service" },
+                    "destination": { "node": "order-db" }
+                }
+            }
+        },
+        {
+            "unique-id": "order-system-composition",
+            "description": "Components owned by the order system",
+            "relationship-type": {
+                "composed-of": {
+                    "container": "order-system-boundary",
+                    "nodes": ["order-web", "order-service", "order-db"]
+                }
+            }
+        }
+    ],
+    "flows": [
+        {
+            "unique-id": "place-order-flow",
+            "name": "Place order",
+            "description": "Customer submits an order and it is stored",
+            "transitions": [
+                {
+                    "relationship-unique-id": "customer-uses-order-web",
+                    "sequence-number": 1,
+                    "description": "Customer fills in and submits the order form"
+                },
+                {
+                    "relationship-unique-id": "order-web-calls-order-service",
+                    "sequence-number": 2,
+                    "description": "Web client posts the order to the order service"
+                },
+                {
+                    "relationship-unique-id": "order-service-uses-order-db",
+                    "sequence-number": 3,
+                    "description": "Order service stores the new order"
+                },
+                {
+                    "relationship-unique-id": "order-web-calls-order-service",
+                    "sequence-number": 4,
+                    "description": "Order service returns the order confirmation",
+                    "direction": "destination-to-source"
+                }
+            ]
+        }
+    ],
+    "controls": {
+        "encryption-in-transit": {
+            "description": "All network traffic between components uses TLS 1.2 or later. PLACEHOLDER: replace the URL with your organisation's requirement.",
+            "requirements": [
+                {
+                    "requirement-url": "https://example.com/standards/encryption-in-transit.json",
+                    "config": {
+                        "minimum-tls-version": "1.2"
+                    }
+                }
+            ]
+        }
+    }
+}
